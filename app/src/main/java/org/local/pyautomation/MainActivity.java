@@ -1,0 +1,10 @@
+package org.local.pyautomation;
+import android.app.*; import android.os.*; import android.content.*; import android.provider.Settings; import android.widget.*; import com.chaquo.python.*; import com.chaquo.python.android.AndroidPlatform;
+public class MainActivity extends Activity {
+ public void onCreate(Bundle b){super.onCreate(b); LinearLayout l=new LinearLayout(this); l.setOrientation(1); l.setPadding(20,20,20,20); setContentView(l);
+ Button perm=new Button(this); perm.setText("Включить специальные возможности"); l.addView(perm); perm.setOnClickListener(v->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+ Button overlay=new Button(this); overlay.setText("Открыть автокликер"); l.addView(overlay); overlay.setOnClickListener(v->{if(ClickService.instance==null) Toast.makeText(this,"Сначала включите службу PyAutomation",0).show(); else {ClickService.instance.show(); moveTaskToBack(true);}});
+ EditText code=new EditText(this); code.setGravity(48); code.setText(getPreferences(0).getString("code","print('Привет, Python!')")); l.addView(code,new LinearLayout.LayoutParams(-1,0,1));
+ Button run=new Button(this); run.setText("Запустить Python"); l.addView(run); TextView output=new TextView(this); ScrollView scroll=new ScrollView(this); scroll.addView(output); l.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+ run.setOnClickListener(v->{String s=code.getText().toString(); getPreferences(0).edit().putString("code",s).apply(); run.setEnabled(false); new Thread(()->{String result; try {if(!Python.isStarted()) Python.start(new AndroidPlatform(this)); result=Python.getInstance().getModule("runner").callAttr("run",s).toString();}catch(Throwable e){result=e.toString();} final String r=result; runOnUiThread(()->{output.setText(r);run.setEnabled(true);});}).start();}); }
+}
